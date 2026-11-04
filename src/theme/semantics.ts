@@ -24,6 +24,7 @@ export const NODE_STYLES: Record<NodeState, NodeStyle> = {
 export const EDGE_STYLES: Record<EdgeState, EdgeStyle> = {
   default: { label: "Default", stroke: "var(--sem-edge-default-stroke)", dashed: false },
   tree: { label: "Tree", stroke: "var(--sem-edge-tree-stroke)", dashed: false },
+  ranked: { label: "Ranked link", stroke: "var(--sem-edge-ranked-stroke)", dashed: false },
   rejected: { label: "Rejected", stroke: "var(--sem-edge-rejected-stroke)", dashed: true },
 };
 

@@ -9,11 +9,14 @@ const props = defineProps<{
   state: NodeState | undefined;
   layer: number | undefined;
   needsSource: boolean;
+  locked?: boolean;
+  pickable?: boolean;
 }>();
 
 const emit = defineEmits<{
   pointerDown: [event: PointerEvent];
   selectSource: [id: NodeId];
+  pick: [event: MouseEvent | KeyboardEvent];
 }>();
 
 const paint = computed(() => nodeStyle(props.state));
@@ -23,9 +26,21 @@ const badgeWidth = computed(() => {
   const text = badge.value;
   return text === undefined ? 0 : Math.max(18, text.length * 8 + 10);
 });
-const label = computed(() =>
-  props.needsSource ? `Vertex ${props.node.label}. Activate to set the source.` : `Vertex ${props.node.label}`,
-);
+const label = computed(() => {
+  if (props.pickable === true) {
+    return `Key ${props.node.label}. Activate to decrease or delete it.`;
+  }
+  return props.needsSource ? `Vertex ${props.node.label}. Activate to set the source.` : `Vertex ${props.node.label}`;
+});
+const cursor = computed(() => {
+  if (props.pickable === true) {
+    return "pointer";
+  }
+  if (props.locked) {
+    return "default";
+  }
+  return props.needsSource ? "pointer" : "grab";
+});
 
 function onKeyDown(event: KeyboardEvent) {
   if (event.key !== "Enter" && event.key !== " ") {
@@ -33,9 +48,21 @@ function onKeyDown(event: KeyboardEvent) {
   }
   event.preventDefault();
   event.stopPropagation();
+  if (props.pickable === true) {
+    emit("pick", event);
+    return;
+  }
   if (props.needsSource) {
     emit("selectSource", props.node.id);
   }
+}
+
+function onClick(event: MouseEvent) {
+  if (props.pickable !== true) {
+    return;
+  }
+  event.stopPropagation();
+  emit("pick", event);
 }
 </script>
 
@@ -46,8 +73,9 @@ function onKeyDown(event: KeyboardEvent) {
     role="button"
     tabindex="0"
     :aria-label="label"
-    :style="{ cursor: needsSource ? 'pointer' : 'grab' }"
+    :style="{ cursor }"
     @pointerdown="emit('pointerDown', $event)"
+    @click="onClick"
     @keydown="onKeyDown"
   >
     <circle

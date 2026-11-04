@@ -3,6 +3,7 @@ import { computed, watch } from "vue";
 import { getAlgorithm } from "./algorithms/registry";
 import Legend from "./panels/Legend.vue";
 import QueuePanel from "./panels/QueuePanel.vue";
+import HollowHeapWorkspace from "./hollow-heap/HollowHeapWorkspace.vue";
 import CanvasStage from "./renderers/CanvasStage.vue";
 import { EMPTY_VIEW } from "./renderers/types";
 import { useAppStore } from "./store/useAppStore";
@@ -32,13 +33,26 @@ watch(
   },
   { immediate: true },
 );
+
+watch(
+  () => store.mode,
+  (mode) => {
+    if (mode === "hollow-heap") {
+      stop();
+    }
+  },
+);
 </script>
 
 <template>
   <div class="flex h-svh flex-col overflow-hidden bg-[var(--app-bg)] text-[var(--app-ink)]">
     <TopBar />
-    <ValidationBanner :errors="store.validationErrors" />
-    <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1">
+    <HollowHeapWorkspace v-if="store.mode === 'hollow-heap'" />
+    <ValidationBanner v-if="store.mode !== 'hollow-heap'" :errors="store.validationErrors" />
+    <div
+      v-if="store.mode !== 'hollow-heap'"
+      class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1"
+    >
       <section class="flex min-h-0 flex-col overflow-hidden">
         <div class="min-h-0 flex-1 overflow-hidden">
           <CanvasStage
@@ -61,6 +75,6 @@ watch(
         <ExplanationPanel :step="step" :index="store.stepIndex" :total="store.steps.length" />
       </aside>
     </div>
-    <Player />
+    <Player v-if="store.mode !== 'hollow-heap'" />
   </div>
 </template>

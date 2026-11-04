@@ -24,7 +24,10 @@ interface NodeDrag {
   moved: boolean;
 }
 
-const props = defineProps<GraphRendererProps & { arranging: boolean }>();
+const props = defineProps<GraphRendererProps & { arranging: boolean; lockNodes?: boolean; pickNodes?: boolean }>();
+const emit = defineEmits<{
+  pickNode: [id: string, event: MouseEvent | KeyboardEvent];
+}>();
 const store = useAppStore();
 
 const svgRef = ref<SVGSVGElement | null>(null);
@@ -64,7 +67,7 @@ function zoomBy(factor: number) {
 }
 
 function onNodePointerDown(event: PointerEvent, node: GraphNode) {
-  if (event.button !== 0) {
+  if (props.lockNodes === true || event.button !== 0) {
     return;
   }
   event.stopPropagation();
@@ -258,8 +261,11 @@ function viewTransform(svg: SVGSVGElement, graphNodes: readonly GraphNode[]): Zo
           :state="view.nodes[node.id]"
           :layer="view.numbers[node.id]"
           :needs-source="needsSource"
+          :locked="lockNodes === true"
+          :pickable="pickNodes === true"
           @pointer-down="onNodePointerDown($event, node)"
           @select-source="store.setSource"
+          @pick="emit('pickNode', node.id, $event)"
         />
       </g>
     </svg>

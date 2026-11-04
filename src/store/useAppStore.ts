@@ -13,6 +13,7 @@ export const PLAYBACK_SPEEDS = [
 
 export type SpeedId = (typeof PLAYBACK_SPEEDS)[number]["id"];
 export type ThemeMode = "light" | "dark";
+export type AppMode = "algorithms" | "hollow-heap";
 
 interface LoadedExample {
   exampleId: string;
@@ -28,6 +29,7 @@ interface AppState extends LoadedExample {
   playing: boolean;
   speedId: SpeedId;
   theme: ThemeMode;
+  mode: AppMode;
 }
 
 function pageTheme(): ThemeMode {
@@ -96,15 +98,29 @@ export const useAppStore = defineStore("app", {
       playing: false,
       speedId: "normal",
       theme: pageTheme(),
+      mode: "algorithms",
     };
   },
   actions: {
+    showHollowHeap() {
+      this.$patch({ mode: "hollow-heap", playing: false });
+    },
     setAlgorithm(id: string) {
       const algorithm = getAlgorithm(id);
       if (algorithm === undefined) {
         return;
       }
-      this.$patch({ algorithmId: id, stepIndex: 0, playing: false, ...loadExample(algorithm, undefined) });
+      if (this.mode === "hollow-heap" && this.algorithmId === id) {
+        this.$patch({ mode: "algorithms", playing: false });
+        return;
+      }
+      this.$patch({
+        mode: "algorithms",
+        algorithmId: id,
+        stepIndex: 0,
+        playing: false,
+        ...loadExample(algorithm, undefined),
+      });
     },
     setExample(id: string) {
       const algorithm = getAlgorithm(this.algorithmId);

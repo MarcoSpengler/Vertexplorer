@@ -8,12 +8,23 @@ const store = useAppStore();
 const algorithm = computed(() => getAlgorithm(store.algorithmId));
 const examples = computed(() => algorithm.value?.examples ?? []);
 const example = computed(() => examples.value.find((item) => item.id === store.exampleId));
+const algorithmValue = computed(() => (store.mode === "hollow-heap" ? "hollow-heap" : store.algorithmId));
+const blurb = computed(() =>
+  store.mode === "hollow-heap"
+    ? "Insert a key, extract the minimum, or click a node to decrease its key or delete it."
+    : (example.value?.description ?? algorithm.value?.description),
+);
 
 function onAlgorithmChange(event: Event) {
   const target = event.target;
-  if (target instanceof HTMLSelectElement) {
-    store.setAlgorithm(target.value);
+  if (!(target instanceof HTMLSelectElement)) {
+    return;
   }
+  if (target.value === "hollow-heap") {
+    store.showHollowHeap();
+    return;
+  }
+  store.setAlgorithm(target.value);
 }
 
 function onExampleChange(event: Event) {
@@ -28,26 +39,31 @@ function onExampleChange(event: Event) {
   <header class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-[var(--app-line)] px-4 py-3">
     <div class="mr-auto min-w-48">
       <p class="text-xs font-semibold tracking-wide text-[var(--app-muted)] uppercase">
-        Graph algorithms
+        {{ store.mode === "hollow-heap" ? "Priority queue" : "Graph algorithms" }}
       </p>
       <p class="max-w-xl text-sm text-[var(--app-muted)]">
-        {{ example?.description ?? algorithm?.description }}
+        {{ blurb }}
       </p>
     </div>
     <label class="flex flex-col gap-1 text-xs text-[var(--app-muted)]">
       Algorithm
       <select
         class="h-9 min-w-48 rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] px-2 text-sm text-[var(--app-ink)]"
-        :value="store.algorithmId"
+        :value="algorithmValue"
         aria-label="Algorithm"
         @change="onAlgorithmChange"
       >
-        <option v-for="item in algorithms" :key="item.id" :value="item.id">
-          {{ item.name }}
-        </option>
+        <optgroup label="Graph search">
+          <option v-for="item in algorithms" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </option>
+        </optgroup>
+        <optgroup label="Priority queue">
+          <option value="hollow-heap">Hollow heap</option>
+        </optgroup>
       </select>
     </label>
-    <label class="flex flex-col gap-1 text-xs text-[var(--app-muted)]">
+    <label v-if="store.mode !== 'hollow-heap'" class="flex flex-col gap-1 text-xs text-[var(--app-muted)]">
       Example
       <select
         class="h-9 min-w-56 rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] px-2 text-sm text-[var(--app-ink)]"

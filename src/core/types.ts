@@ -25,7 +25,7 @@ export const NODE_STATES = ["unvisited", "frontier", "current", "visited", "sour
 export type NodeState = (typeof NODE_STATES)[number];
 
 /** What an edge is doing in this snapshot. */
-export const EDGE_STATES = ["default", "tree", "rejected"] as const;
+export const EDGE_STATES = ["default", "tree", "ranked", "rejected"] as const;
 export type EdgeState = (typeof EDGE_STATES)[number];
 
 export type Pile = "queue" | "stack";
