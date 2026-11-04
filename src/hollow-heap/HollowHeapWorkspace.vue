@@ -5,6 +5,7 @@ import { EDGE_STYLES, NODE_STYLES } from "../theme/semantics";
 import SvgRenderer from "../renderers/svg/SvgRenderer.vue";
 import PseudocodePanel from "../ui/PseudocodePanel.vue";
 import { formatKey } from "./heap";
+import HollowHeapPlayer from "./HollowHeapPlayer.vue";
 import { projectHeap } from "./project";
 import { useHollowHeapStore } from "./useHollowHeapStore";
 
@@ -27,6 +28,9 @@ const lines: PseudocodeLine[] = [
   { id: "delete", text: "DecreaseKey(x, −∞)", indent: 1 },
   { id: "delete", text: "ExtractMin", indent: 1 },
 ];
+
+/** Temporary debug sample. Remove with the button that inserts it. */
+const DEBUG_KEYS = [26, 28, 21, 1, 47, 8, 25, 5, 10, 13, 16, 18];
 
 const store = useHollowHeapStore();
 const draft = ref("");
@@ -86,6 +90,12 @@ watch(
   },
 );
 watch(
+  () => store.frameIndex,
+  () => {
+    menu.value = null;
+  },
+);
+watch(
   () => store.nodes,
   (nodes) => {
     if (menu.value !== null && nodes.every((node) => node.id !== menu.value?.id)) {
@@ -100,7 +110,7 @@ const minimum = computed(() => (store.minimum === null ? "—" : formatKey(store
 const extracted = computed(() => (store.extracted === null ? "—" : formatKey(store.extracted)));
 
 function onInsert() {
-  if (store.playing) {
+  if (store.held) {
     return;
   }
   const text = String(draft.value ?? "").trim();
@@ -138,8 +148,18 @@ function onClear() {
   inputRef.value?.focus();
 }
 
+function onDebugSample() {
+  if (store.held) {
+    return;
+  }
+  onClear();
+  for (const key of DEBUG_KEYS) {
+    store.insert(key);
+  }
+}
+
 function onPick(id: string, event: MouseEvent | KeyboardEvent) {
-  if (store.playing) {
+  if (store.held) {
     return;
   }
   if (menu.value?.id === id) {
@@ -185,7 +205,7 @@ function onCanvasClick(event: MouseEvent) {
 
 function onDecrease() {
   const id = menu.value?.id;
-  if (id === undefined || store.playing) {
+  if (id === undefined || store.held) {
     return;
   }
   const text = String(decreaseDraft.value ?? "").trim();
@@ -206,7 +226,7 @@ function onDecrease() {
 
 function onDelete() {
   const id = menu.value?.id;
-  if (id === undefined || store.playing) {
+  if (id === undefined || store.held) {
     return;
   }
   menuError.value = "";
@@ -334,17 +354,18 @@ function onDelete() {
         <PseudocodePanel :lines="lines" :active="active" />
         <section class="min-h-0 flex-1 overflow-auto border-t border-[var(--app-line)] px-4 py-3" aria-label="Explanation">
           <p
-            v-if="store.playing"
+            v-if="store.frames.length > 1"
             class="text-xs font-semibold tracking-wide text-[var(--app-muted)] uppercase"
           >
-            Step {{ store.frameIndex + 1 }} of {{ store.frameCount }}
+            Step {{ store.frameIndex + 1 }} of {{ store.frames.length }}
           </p>
-          <h2 class="text-lg font-semibold" :class="store.playing ? 'mt-1' : undefined">{{ store.title }}</h2>
+          <h2 class="text-lg font-semibold" :class="store.frames.length > 1 ? 'mt-1' : undefined">{{ store.title }}</h2>
           <p class="mt-2 text-sm leading-6">{{ store.text }}</p>
         </section>
       </aside>
     </div>
     <footer class="shrink-0 border-t border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
+      <HollowHeapPlayer v-if="store.frames.length > 1" />
       <form class="flex flex-wrap items-center gap-2" @submit.prevent="onInsert">
         <label class="flex items-center gap-2 text-sm" for="hollow-heap-key">
           Key
@@ -354,7 +375,7 @@ function onDelete() {
             v-model="draft"
             type="number"
             step="any"
-            :disabled="store.playing"
+            :disabled="store.held"
             class="h-9 w-28 rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] px-2 text-sm text-[var(--app-ink)] disabled:opacity-40"
           />
         </label>
@@ -362,14 +383,14 @@ function onDelete() {
           type="submit"
           class="inline-flex h-9 items-center rounded-md border border-[var(--app-line)] px-3 text-sm disabled:opacity-40"
           :style="{ background: 'var(--app-accent-soft)' }"
-          :disabled="store.playing"
+          :disabled="store.held"
         >
           Insert
         </button>
         <button
           type="button"
           class="inline-flex h-9 items-center rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] px-3 text-sm disabled:opacity-40"
-          :disabled="store.playing || !store.canExtract"
+          :disabled="store.held || !store.canExtract"
           @click="onExtract"
         >
           Extract min
@@ -381,6 +402,15 @@ function onDelete() {
           @click="onClear"
         >
           Clear
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-9 items-center rounded-md border border-dashed border-[var(--app-line)] bg-[var(--app-surface)] px-3 text-sm disabled:opacity-40"
+          :disabled="store.held"
+          title="Clears the heap, then inserts 26, 28, 21, 1, 47, 8, 25, 5, 10, 13, 16, 18"
+          @click="onDebugSample"
+        >
+          Debug sample
         </button>
         <p class="text-sm tabular-nums text-[var(--app-muted)]">Minimum {{ minimum }}</p>
         <p class="text-sm tabular-nums text-[var(--app-muted)]">Last extracted {{ extracted }}</p>

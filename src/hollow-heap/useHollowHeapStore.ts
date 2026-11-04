@@ -10,8 +10,6 @@ import {
   type HeapStep,
 } from "./heap";
 
-const STEP_MS = 1000;
-
 const opening = {
   line: null as HeapStep["line"] | null,
   title: "Hollow heap",
@@ -20,16 +18,17 @@ const opening = {
   focusIds: [] as string[],
   playing: false,
   frameIndex: 0,
-  frameCount: 0,
 };
 
-let playbackTimer: ReturnType<typeof setInterval> | undefined;
-
-function stopPlayback() {
-  if (playbackTimer !== undefined) {
-    window.clearInterval(playbackTimer);
-    playbackTimer = undefined;
+function extractedAt(frames: readonly HeapStep[], index: number, base: number | null): number | null {
+  let value = base;
+  for (let cursor = 0; cursor <= index; cursor += 1) {
+    const step = frames[cursor];
+    if (step !== undefined && step.extracted !== null) {
+      value = step.extracted;
+    }
   }
+  return value;
 }
 
 export const useHollowHeapStore = defineStore("hollow-heap", {
@@ -37,6 +36,9 @@ export const useHollowHeapStore = defineStore("hollow-heap", {
     nodes: [] as HeapNode[],
     rootId: null as string | null,
     nextId: 1,
+    frames: [] as HeapStep[],
+    /** Extracted value from before the current operation, kept when a frame leaves it unchanged. */
+    baseExtracted: null as number | null,
     ...opening,
   }),
   getters: {
@@ -50,54 +52,64 @@ export const useHollowHeapStore = defineStore("hollow-heap", {
     canExtract(state): boolean {
       return state.nodes.some((node) => !node.hollow && node.parents.length === 0);
     },
+    /** True while autoplay is running or the visible step is earlier than the operation's result. */
+    held(state): boolean {
+      return state.playing || (state.frames.length > 1 && state.frameIndex < state.frames.length - 1);
+    },
   },
   actions: {
     heap(): HeapState {
       return { nodes: this.nodes, rootId: this.rootId, nextId: this.nextId };
     },
-    play(frames: HeapStep[]) {
+    showFrame(index: number) {
+      const frame = this.frames[index];
+      if (frame === undefined) {
+        return;
+      }
+      this.$patch({
+        frameIndex: index,
+        nodes: frame.state.nodes,
+        rootId: frame.state.rootId,
+        nextId: frame.state.nextId,
+        line: frame.line,
+        title: frame.title,
+        text: frame.text,
+        focusIds: frame.focusIds,
+        extracted: extractedAt(this.frames, index, this.baseExtracted),
+      });
+    },
+    setFrame(index: number) {
+      const last = Math.max(this.frames.length - 1, 0);
+      this.playing = false;
+      this.showFrame(Math.min(Math.max(index, 0), last));
+    },
+    togglePlay() {
       if (this.playing) {
+        this.playing = false;
         return;
       }
-      stopPlayback();
-      const first = frames[0];
-      if (first === undefined) {
+      if (this.frames.length < 2) {
         return;
       }
-      const apply = (frame: HeapStep, index: number) => {
-        this.frameIndex = index;
-        this.frameCount = frames.length;
-        this.$patch({
-          nodes: frame.state.nodes,
-          rootId: frame.state.rootId,
-          nextId: frame.state.nextId,
-          line: frame.line,
-          title: frame.title,
-          text: frame.text,
-          focusIds: frame.focusIds,
-          extracted: frame.extracted === null ? this.extracted : frame.extracted,
-        });
-      };
+      if (this.frameIndex >= this.frames.length - 1) {
+        this.showFrame(0);
+      }
+      this.playing = true;
+    },
+    pause() {
+      this.playing = false;
+    },
+    play(frames: HeapStep[]) {
+      if (this.playing || frames.length === 0) {
+        return;
+      }
+      this.baseExtracted = this.extracted;
+      this.frames = frames;
       this.playing = frames.length > 1;
-      apply(first, 0);
-      if (!this.playing) {
-        return;
-      }
-      let index = 0;
-      playbackTimer = window.setInterval(() => {
-        index += 1;
-        const frame = frames[index];
-        if (frame === undefined) {
-          stopPlayback();
-          this.playing = false;
-          this.focusIds = [];
-          return;
-        }
-        apply(frame, index);
-      }, STEP_MS);
+      this.showFrame(0);
     },
     insert(key: number) {
-      if (this.playing) {
+      if (this.held) {
         return;
       }
       const change = insertHeap(
@@ -113,35 +125,36 @@ export const useHollowHeapStore = defineStore("hollow-heap", {
         text: change.text,
         focusIds: change.focusId === null ? [] : [change.focusId],
         extracted: this.extracted,
+        frames: [],
         frameIndex: 0,
-        frameCount: 0,
       });
     },
     extractMin() {
-      if (this.playing || !this.canExtract) {
+      if (this.held || !this.canExtract) {
         return;
       }
       this.play(extractSteps(this.heap()));
     },
     decreaseKey(id: string, key: number) {
-      if (this.playing) {
+      if (this.held) {
         return;
       }
       this.play(decreaseKeySteps(this.heap(), id, key));
     },
     deleteNode(id: string) {
-      if (this.playing) {
+      if (this.held) {
         return;
       }
       this.play(deleteSteps(this.heap(), id));
     },
     clear() {
-      stopPlayback();
       const fresh = emptyHeap();
       this.$patch({
         nodes: fresh.nodes,
         rootId: fresh.rootId,
         nextId: fresh.nextId,
+        frames: [],
+        baseExtracted: null,
         ...opening,
       });
     },
