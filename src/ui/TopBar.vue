@@ -53,7 +53,7 @@ function onExampleChange(event: Event) {
         aria-label="Algorithm"
         @change="onAlgorithmChange"
       >
-        <optgroup label="Graph search">
+        <optgroup label="Graph algorithms">
           <option v-for="item in algorithms" :key="item.id" :value="item.id">
             {{ item.name }}
           </option>

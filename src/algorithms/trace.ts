@@ -4,6 +4,7 @@ import type { EdgeState, Graph, NodeId, NodeState, Pile, Step } from "../core/ty
  * The picture the canvas will draw, plus the snapshots already saved.
  * Change `nodes`, `edges`, and `numbers`, push or pop, then call `save` to keep a copy.
  * Index 0 of `items` is the front of a queue or the top of a stack: the next vertex to remove.
+ * A set has no such end. `replace` writes the whole pile.
  * `numbers` stores the named array after an entry has been written. A missing entry has not been written.
  * `valueName` is B for the numbering searches and L for shortest-path layers.
  */
@@ -28,14 +29,17 @@ export function trace(graph: Graph, pile: Pile, valueName = "B") {
     items,
     label,
     push(id: NodeId) {
-      if (pile === "queue") {
-        items.push(id);
-      } else {
+      if (pile === "stack") {
         items.unshift(id);
+      } else {
+        items.push(id);
       }
     },
     pop(): NodeId | undefined {
       return items.shift();
+    },
+    replace(ids: readonly NodeId[]) {
+      items.splice(0, items.length, ...ids);
     },
     save(line: string | readonly string[], title: string, text: string) {
       steps.push({

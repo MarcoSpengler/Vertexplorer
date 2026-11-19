@@ -26,6 +26,8 @@ export const EDGE_STYLES: Record<EdgeState, EdgeStyle> = {
   tree: { label: "Tree", stroke: "var(--sem-edge-tree-stroke)", dashed: false },
   ranked: { label: "Ranked link", stroke: "var(--sem-edge-ranked-stroke)", dashed: false },
   rejected: { label: "Rejected", stroke: "var(--sem-edge-rejected-stroke)", dashed: true },
+  plus: { label: "E+", stroke: "var(--sem-edge-plus-stroke)", dashed: false },
+  minus: { label: "E-", stroke: "var(--sem-edge-minus-stroke)", dashed: false },
 };
 
 export function nodeStyle(state: NodeState | undefined): NodeStyle {

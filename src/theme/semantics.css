@@ -36,4 +36,6 @@
   --sem-edge-tree-stroke: light-dark(#059669, #34d399);
   --sem-edge-ranked-stroke: light-dark(#ea580c, #fb923c);
   --sem-edge-rejected-stroke: light-dark(#a8a29e, #78716c);
+  --sem-edge-plus-stroke: light-dark(#e11d48, #fb7185);
+  --sem-edge-minus-stroke: light-dark(#0284c7, #38bdf8);
 }

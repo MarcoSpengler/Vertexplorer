@@ -12,7 +12,15 @@ const props = withDefaults(
 );
 
 const title = computed(() => (props.pile === "stack" ? "Stack" : "Queue"));
-const end = computed(() => (props.pile === "stack" ? "top" : "front"));
+const end = computed(() => {
+  if (props.pile === "stack") {
+    return "top";
+  }
+  if (props.pile === "queue") {
+    return "front";
+  }
+  return undefined;
+});
 </script>
 
 <template>
@@ -32,7 +40,7 @@ const end = computed(() => (props.pile === "stack" ? "top" : "front"));
       >
         <span class="font-semibold">{{ item.label }}</span>
         <span v-if="item.value !== undefined" class="ml-2 text-xs">{{ valueName }} = {{ item.value }}</span>
-        <span v-if="index === 0" class="ml-2 text-xs tracking-wide uppercase">{{ end }}</span>
+        <span v-if="index === 0 && end !== undefined" class="ml-2 text-xs tracking-wide uppercase">{{ end }}</span>
       </li>
     </ol>
   </section>

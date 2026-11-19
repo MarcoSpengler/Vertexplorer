@@ -37,7 +37,7 @@ const captionWidth = computed(() => {
       :d="drawn.d"
       fill="none"
       :stroke="paint.stroke"
-      :stroke-width="state === 'tree' || state === 'ranked' ? 2.75 : 1.75"
+      :stroke-width="state === 'tree' || state === 'ranked' ? 2.75 : state === 'plus' || state === 'minus' ? 2.1 : 1.75"
       :stroke-dasharray="paint.dashed ? '7 5' : undefined"
       :marker-end="arrows.end ? 'url(#graph-arrow)' : undefined"
       :style="{ transition: 'stroke 180ms ease' }"

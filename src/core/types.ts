@@ -25,10 +25,11 @@ export const NODE_STATES = ["unvisited", "frontier", "current", "visited", "sour
 export type NodeState = (typeof NODE_STATES)[number];
 
 /** What an edge is doing in this snapshot. */
-export const EDGE_STATES = ["default", "tree", "ranked", "rejected"] as const;
+export const EDGE_STATES = ["default", "tree", "ranked", "rejected", "plus", "minus"] as const;
 export type EdgeState = (typeof EDGE_STATES)[number];
 
-export type Pile = "queue" | "stack";
+/** A queue grows at the back, a stack at the front, and a set has no end to mark. */
+export type Pile = "queue" | "stack" | "set";
 
 export interface PileItem {
   label: string;
