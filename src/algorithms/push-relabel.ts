@@ -1,6 +1,6 @@
 import type { NodeId, Step } from "../core/types";
 import { flowTrace } from "./flow";
-import { flowNetworks } from "./samples";
+import { pushRelabelNetworks } from "./samples";
 import type { Algorithm } from "./types";
 
 /**
@@ -26,7 +26,7 @@ export const pushRelabel: Algorithm = {
     { id: "relabel", text: "h(u) ← 1 + min{ h(v) : u→v in G_f }", indent: 2 },
     { id: "return", text: "return f" },
   ],
-  examples: flowNetworks,
+  examples: pushRelabelNetworks,
   run(graph) {
     const t = flowTrace(graph);
     const height: Record<NodeId, number> = Object.fromEntries(

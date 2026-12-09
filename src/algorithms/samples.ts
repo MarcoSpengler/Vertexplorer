@@ -78,6 +78,22 @@ export const flowNetworks: Example[] = [
     ),
   },
   {
+    id: "layered",
+    name: "Layered network (Lecture 12)",
+    description: "The network from the Dinitz slides. Shortest paths have three arcs at first and four later.",
+    graph: network(
+      [
+        ["s", "u", 10], ["s", "v", 10], ["u", "w", 5], ["u", "v", 1], ["u", "x", 3],
+        ["v", "x", 8], ["x", "w", 4], ["w", "t", 10], ["x", "t", 10],
+      ],
+      { s: [80, 230], u: [270, 110], v: [270, 350], w: [470, 110], x: [470, 350], t: [660, 230] },
+    ),
+  },
+];
+
+/** Push-relabel lifts every vertex by its height, so these networks start with all vertices on one level. */
+export const pushRelabelNetworks: Example[] = [
+  {
     id: "ping-pong",
     name: "Excess ping-pong",
     description:
@@ -88,15 +104,13 @@ export const flowNetworks: Example[] = [
     ),
   },
   {
-    id: "layered",
-    name: "Layered network (Lecture 12)",
-    description: "The network from the Dinitz slides. Shortest paths have three arcs at first and four later.",
+    id: "greedy-trap-flat",
+    name: "Greedy trap (Lecture 11)",
+    description:
+      "The Lecture 11 network with every vertex on one level. Max flow 30, so everything s sends reaches t. Watch u and v rise just high enough to pass their excess on.",
     graph: network(
-      [
-        ["s", "u", 10], ["s", "v", 10], ["u", "w", 5], ["u", "v", 1], ["u", "x", 3],
-        ["v", "x", 8], ["x", "w", 4], ["w", "t", 10], ["x", "t", 10],
-      ],
-      { s: [80, 230], u: [270, 110], v: [270, 350], w: [470, 110], x: [470, 350], t: [660, 230] },
+      [["s", "u", 20], ["s", "v", 10], ["u", "v", 30], ["u", "t", 10], ["v", "t", 20]],
+      { s: [100, 400], u: [260, 400], v: [420, 400], t: [580, 400] },
     ),
   },
 ];
