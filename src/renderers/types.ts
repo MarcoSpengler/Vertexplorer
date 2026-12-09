@@ -7,6 +7,7 @@ export interface GraphView {
   numbers: Record<NodeId, number>;
   labels?: Record<string, string>;
   residual?: ResidualArc[];
+  levels?: Record<NodeId, number>;
 }
 
 export const EMPTY_VIEW: GraphView = { nodes: {}, edges: {}, numbers: {} };

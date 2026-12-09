@@ -28,6 +28,7 @@ const view = computed(() => {
     numbers: current.numbers,
     labels: current.labels,
     residual: current.residual,
+    levels: current.levels,
   };
 });
 const { arranging, arrange, stop } = useArrangeGraph();

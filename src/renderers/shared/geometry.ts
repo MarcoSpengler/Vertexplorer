@@ -40,6 +40,25 @@ export function routeForEdge(
   return { route: "curved", side: edge.source < edge.target ? 1 : -1 };
 }
 
+/**
+ * If the straight line from a to b passes through one of `others`, the side to bow away from it.
+ * Returns null when the line is clear.
+ */
+export function bendAround(a: Point, b: Point, others: readonly Point[], radius = NODE_RADIUS): 1 | -1 | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = dx * dx + dy * dy || 1;
+  for (const point of others) {
+    const along = ((point.x - a.x) * dx + (point.y - a.y) * dy) / length;
+    const closest = { x: a.x + along * dx, y: a.y + along * dy };
+    if (along > 0 && along < 1 && Math.hypot(point.x - closest.x, point.y - closest.y) < radius + 4) {
+      const cross = dx * (point.y - a.y) - dy * (point.x - a.x);
+      return cross > 0 ? -1 : 1;
+    }
+  }
+  return null;
+}
+
 export interface DrawnEdge {
   d: string;
   label: Point;

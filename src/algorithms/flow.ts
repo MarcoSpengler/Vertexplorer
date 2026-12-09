@@ -14,6 +14,9 @@ interface Highlight {
   delta?: number;
   /** The source side of the final cut. */
   side?: ReadonlySet<NodeId>;
+  /** The vertex being worked on, and the vertices still waiting (push-relabel's active vertices). */
+  current?: NodeId;
+  active?: ReadonlySet<NodeId>;
 }
 
 /**
@@ -90,11 +93,13 @@ export function flowTrace(graph: Graph) {
     return { path: path.length > 0 ? path : null, reached: new Set(via.keys()) };
   }
 
-  function save(line: string | readonly string[], title: string, text: string, show: Highlight = {}) {
+  /** `extra` replaces parts of the step, such as the vertex badges or the bottom panel. */
+  function save(line: string | readonly string[], title: string, text: string, show: Highlight = {}, extra: Partial<Step> = {}) {
     const nodeState = (id: NodeId): NodeState => {
       if (id === source) return "source";
       if (id === sink) return "sink";
-      if (show.path?.some((arc) => arc.to === id)) return "current";
+      if (id === show.current || show.path?.some((arc) => arc.to === id)) return "current";
+      if (show.active?.has(id)) return "frontier";
       return show.side?.has(id) ? "visited" : "unvisited";
     };
     const edgeState = (index: number): EdgeState => {
@@ -131,12 +136,18 @@ export function flowTrace(graph: Graph) {
       pile: "set",
       pileTitle: "Augmentations",
       items: [...history],
+      ...extra,
     });
   }
 
   return {
     source,
+    sink,
     capacity,
+    flow,
+    arcs,
+    label,
+    residual,
     findPath,
     save,
 
@@ -156,15 +167,17 @@ export function flowTrace(graph: Graph) {
     },
 
     /** Saves the last step: what s still reaches in G_f is the source side of a minimum cut. */
-    finish() {
+    finish(extra: Partial<Step> = {}) {
       const { reached } = findPath("bfs");
       const cut = graph.edges.filter((edge) => reached.has(edge.source) && !reached.has(edge.target));
       const names = cut.map((edge) => `${label(edge.source)}→${label(edge.target)}`).join(", ");
+      const count = history.length > 0 ? `, after ${history.length} augmentations` : "";
       save(
         "return",
         "Maximum flow",
-        `No s-t path is left in G_f, so value(f) = ${value()} is maximal, after ${history.length} augmentations. The cut edges leaving everything s still reaches (${names}) are saturated, so their capacities also add up to ${value()}.`,
+        `No s-t path is left in G_f, so value(f) = ${value()} is maximal${count}. The cut edges leaving everything s still reaches (${names}) are saturated, so their capacities also add up to ${value()}.`,
         { side: reached },
+        extra,
       );
       return steps;
     },

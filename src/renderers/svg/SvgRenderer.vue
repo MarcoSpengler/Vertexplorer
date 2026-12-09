@@ -40,6 +40,18 @@ let wasArranging = false;
 let drag: NodeDrag | null = null;
 const transform = ref<ZoomTransform>(zoomIdentity);
 
+/** How far one level lifts a vertex. */
+const LEVEL_HEIGHT = 50;
+
+/** The vertices where this step draws them: lifted by their level, when the step has levels. */
+const shownNodes = computed(() => {
+  const levels = props.view.levels;
+  if (levels === undefined) {
+    return props.graph.nodes;
+  }
+  return props.graph.nodes.map((node) => ({ ...node, y: node.y - (levels[node.id] ?? 0) * LEVEL_HEIGHT }));
+});
+
 interface ShownEdge {
   edge: GraphEdge;
   state: EdgeState | undefined;
@@ -97,6 +109,7 @@ function onNodePointerDown(event: PointerEvent, node: GraphNode) {
     return;
   }
   event.stopPropagation();
+  node = props.graph.nodes.find((item) => item.id === node.id) ?? node;
   const target = event.currentTarget;
   if (target instanceof Element) {
     target.setPointerCapture(event.pointerId);
@@ -137,7 +150,7 @@ function onPointerUp(event: PointerEvent) {
 }
 
 watch(
-  () => props.graph.nodes,
+  shownNodes,
   (next) => {
     nodes = next;
   },
@@ -279,11 +292,12 @@ function viewTransform(svg: SVGSVGElement, graphNodes: readonly GraphNode[]): Zo
           :state="item.state"
           :caption="item.caption"
           :dashed="item.dashed"
-          :source="graph.nodes.find((node) => node.id === item.edge.source)"
-          :target="graph.nodes.find((node) => node.id === item.edge.target)"
+          :nodes="shownNodes"
+          :source="shownNodes.find((node) => node.id === item.edge.source)"
+          :target="shownNodes.find((node) => node.id === item.edge.target)"
         />
         <NodeShape
-          v-for="node in graph.nodes"
+          v-for="node in shownNodes"
           :key="node.id"
           :node="node"
           :state="view.nodes[node.id]"

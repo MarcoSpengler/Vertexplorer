@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { EdgeState, GraphEdge, GraphNode } from "../../core/types";
 import { edgeStyle } from "../../theme/semantics";
-import { drawEdge, routeForEdge } from "../shared/geometry";
+import { bendAround, drawEdge, routeForEdge } from "../shared/geometry";
 import { edgeArrows, edgeCaption } from "../shared/visual";
 
 const props = defineProps<{
@@ -12,6 +12,8 @@ const props = defineProps<{
   state: EdgeState | undefined;
   source: GraphNode | undefined;
   target: GraphNode | undefined;
+  /** Every vertex, so a straight edge can bend around one in its way. */
+  nodes?: readonly GraphNode[];
   /** Text to draw instead of the weight. */
   caption?: string;
   /** Draw dashed whatever the state says. */
@@ -34,6 +36,13 @@ const drawn = computed(() => {
     return null;
   }
   const route = routeForEdge(props.edge, props.edges);
+  if (route.route === "straight") {
+    const others = (props.nodes ?? []).filter((node) => node.id !== props.source?.id && node.id !== props.target?.id);
+    const side = bendAround(props.source, props.target, others);
+    if (side !== null) {
+      return drawEdge(props.source, props.target, "curved", side);
+    }
+  }
   return drawEdge(props.source, props.target, route.route, route.side);
 });
 

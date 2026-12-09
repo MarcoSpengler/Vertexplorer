@@ -6,6 +6,7 @@ import { yensTuning } from "./yens-tuning";
 import { fordFulkerson } from "./ford-fulkerson";
 import { edmondsKarp } from "./edmonds-karp";
 import { capacityScaling } from "./capacity-scaling";
+import { pushRelabel } from "./push-relabel";
 
 export interface AlgorithmGroup {
   label: string;
@@ -16,7 +17,7 @@ export interface AlgorithmGroup {
 export const algorithmGroups: readonly AlgorithmGroup[] = [
   { label: "Graph search", algorithms: [bfs, dfs] },
   { label: "Shortest paths", algorithms: [ssspBfs, yensTuning] },
-  { label: "Maximum flow", algorithms: [fordFulkerson, edmondsKarp, capacityScaling] },
+  { label: "Maximum flow", algorithms: [fordFulkerson, edmondsKarp, capacityScaling, pushRelabel] },
 ];
 
 export const algorithms: readonly Algorithm[] = algorithmGroups.flatMap((group) => group.algorithms);

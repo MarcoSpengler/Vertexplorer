@@ -72,6 +72,8 @@ export interface Step {
   labels?: Record<string, string>;
   /** The residual network of this step. When present, the canvas can show it instead of the edges. */
   residual?: ResidualArc[];
+  /** Lifts each vertex this many levels above its place, such as push-relabel's heights. */
+  levels?: Record<NodeId, number>;
 }
 
 /** One arc of a residual network. Backward arcs undo flow and are drawn dashed. */

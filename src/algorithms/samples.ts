@@ -78,6 +78,16 @@ export const flowNetworks: Example[] = [
     ),
   },
   {
+    id: "ping-pong",
+    name: "Excess ping-pong",
+    description:
+      "Max flow 2, but s pushes 3 into a. In push-relabel the extra unit bounces between a and b while both climb, until it flows back to s.",
+    graph: network(
+      [["s", "a", 3], ["a", "t", 1], ["a", "b", 3], ["b", "t", 1]],
+      { s: [100, 400], a: [260, 400], b: [420, 400], t: [580, 400] },
+    ),
+  },
+  {
     id: "layered",
     name: "Layered network (Lecture 12)",
     description: "The network from the Dinitz slides. Shortest paths have three arcs at first and four later.",
