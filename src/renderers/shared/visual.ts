@@ -10,7 +10,10 @@ export function edgeCaption(edge: GraphEdge): string | undefined {
 
 /** Tree edges paint above rejected ones. */
 export function edgeRank(state: EdgeState | undefined): number {
-  if (state === "tree" || state === "ranked") {
+  if (state === "augment" || state === "cancel" || state === "cut") {
+    return 3;
+  }
+  if (state === "tree" || state === "ranked" || state === "flow") {
     return 2;
   }
   if (state === "rejected") {

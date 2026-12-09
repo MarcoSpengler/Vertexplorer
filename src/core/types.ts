@@ -21,11 +21,22 @@ export interface Graph {
 }
 
 /** What a vertex is doing in this snapshot. Algorithms name the role. The theme picks the color. */
-export const NODE_STATES = ["unvisited", "frontier", "current", "visited", "source"] as const;
+export const NODE_STATES = ["unvisited", "frontier", "current", "visited", "source", "sink"] as const;
 export type NodeState = (typeof NODE_STATES)[number];
 
 /** What an edge is doing in this snapshot. */
-export const EDGE_STATES = ["default", "tree", "ranked", "rejected", "plus", "minus"] as const;
+export const EDGE_STATES = [
+  "default",
+  "tree",
+  "ranked",
+  "rejected",
+  "plus",
+  "minus",
+  "flow",
+  "augment",
+  "cancel",
+  "cut",
+] as const;
 export type EdgeState = (typeof EDGE_STATES)[number];
 
 /** A queue grows at the back, a stack at the front, and a set has no end to mark. */
@@ -55,4 +66,20 @@ export interface Step {
   valueName: string;
   pile: Pile;
   items: PileItem[];
+  /** Heading for the pile panel when "Queue" or "Stack" does not fit. */
+  pileTitle?: string;
+  /** Text drawn on an edge instead of its weight, such as f/c for a flow. */
+  labels?: Record<string, string>;
+  /** The residual network of this step. When present, the canvas can show it instead of the edges. */
+  residual?: ResidualArc[];
+}
+
+/** One arc of a residual network. Backward arcs undo flow and are drawn dashed. */
+export interface ResidualArc {
+  id: string;
+  source: NodeId;
+  target: NodeId;
+  capacity: number;
+  backward: boolean;
+  state: EdgeState;
 }

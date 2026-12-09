@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Moon, Sun } from "lucide-vue-next";
-import { algorithms, getAlgorithm } from "../algorithms/registry";
+import { algorithmGroups, getAlgorithm, groupOf } from "../algorithms/registry";
 import { useAppStore } from "../store/useAppStore";
 
 const store = useAppStore();
@@ -39,7 +39,7 @@ function onExampleChange(event: Event) {
   <header class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-[var(--app-line)] px-4 py-3">
     <div class="mr-auto min-w-48">
       <p class="text-xs font-semibold tracking-wide text-[var(--app-muted)] uppercase">
-        {{ store.mode === "hollow-heap" ? "Priority queue" : "Graph algorithms" }}
+        {{ store.mode === "hollow-heap" ? "Data structures · Priority queue" : (groupOf(store.algorithmId)?.label ?? "Graph algorithms") }}
       </p>
       <p class="max-w-xl text-sm text-[var(--app-muted)]">
         {{ blurb }}
@@ -53,12 +53,12 @@ function onExampleChange(event: Event) {
         aria-label="Algorithm"
         @change="onAlgorithmChange"
       >
-        <optgroup label="Graph algorithms">
-          <option v-for="item in algorithms" :key="item.id" :value="item.id">
+        <optgroup v-for="group in algorithmGroups" :key="group.label" :label="group.label">
+          <option v-for="item in group.algorithms" :key="item.id" :value="item.id">
             {{ item.name }}
           </option>
         </optgroup>
-        <optgroup label="Priority queue">
+        <optgroup label="Data structures">
           <option value="hollow-heap">Hollow heap</option>
         </optgroup>
       </select>

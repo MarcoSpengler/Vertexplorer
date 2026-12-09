@@ -30,6 +30,8 @@ interface AppState extends LoadedExample {
   speedId: SpeedId;
   theme: ThemeMode;
   mode: AppMode;
+  /** Draw the step's residual network instead of the graph's edges, when the step has one. */
+  showResidual: boolean;
 }
 
 function pageTheme(): ThemeMode {
@@ -99,6 +101,7 @@ export const useAppStore = defineStore("app", {
       speedId: "normal",
       theme: pageTheme(),
       mode: "algorithms",
+      showResidual: false,
     };
   },
   actions: {
@@ -190,6 +193,9 @@ export const useAppStore = defineStore("app", {
     },
     setSpeed(speedId: SpeedId) {
       this.speedId = speedId;
+    },
+    toggleResidual() {
+      this.showResidual = !this.showResidual;
     },
     toggleTheme() {
       this.theme = this.theme === "dark" ? "light" : "dark";

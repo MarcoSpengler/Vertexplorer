@@ -13,7 +13,12 @@ const nodeStates = computed(() => {
 });
 
 const edgeStates = computed(() => {
-  const edges = new Set(props.steps.flatMap((step) => Object.values(step.edges)));
+  const edges = new Set(
+    props.steps.flatMap((step) => [
+      ...Object.values(step.edges),
+      ...(step.residual ?? []).map((arc) => arc.state),
+    ]),
+  );
   return EDGE_STATES.filter((state) => edges.has(state));
 });
 </script>

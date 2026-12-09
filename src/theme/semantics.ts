@@ -19,6 +19,7 @@ export const NODE_STYLES: Record<NodeState, NodeStyle> = {
   current: { label: "Current", fill: "var(--sem-node-current-fill)", stroke: "var(--sem-node-current-stroke)", text: "var(--sem-node-current-text)" },
   visited: { label: "Visited", fill: "var(--sem-node-visited-fill)", stroke: "var(--sem-node-visited-stroke)", text: "var(--sem-node-visited-text)" },
   source: { label: "Source", fill: "var(--sem-node-source-fill)", stroke: "var(--sem-node-source-stroke)", text: "var(--sem-node-source-text)" },
+  sink: { label: "Sink", fill: "var(--sem-node-sink-fill)", stroke: "var(--sem-node-sink-stroke)", text: "var(--sem-node-sink-text)" },
 };
 
 export const EDGE_STYLES: Record<EdgeState, EdgeStyle> = {
@@ -28,6 +29,10 @@ export const EDGE_STYLES: Record<EdgeState, EdgeStyle> = {
   rejected: { label: "Rejected", stroke: "var(--sem-edge-rejected-stroke)", dashed: true },
   plus: { label: "E+", stroke: "var(--sem-edge-plus-stroke)", dashed: false },
   minus: { label: "E-", stroke: "var(--sem-edge-minus-stroke)", dashed: false },
+  flow: { label: "Carries flow", stroke: "var(--sem-edge-flow-stroke)", dashed: false },
+  augment: { label: "Augmenting path", stroke: "var(--sem-edge-augment-stroke)", dashed: false },
+  cancel: { label: "Flow cancelled", stroke: "var(--sem-edge-cancel-stroke)", dashed: false },
+  cut: { label: "Min cut", stroke: "var(--sem-edge-cut-stroke)", dashed: false },
 };
 
 export function nodeStyle(state: NodeState | undefined): NodeStyle {

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
 import { LocateFixed, Minus, Plus } from "lucide-vue-next";
-import type { GraphNode, NodeId } from "../../core/types";
+import type { EdgeState, GraphEdge, GraphNode, NodeId } from "../../core/types";
 import { useAppStore } from "../../store/useAppStore";
 import type { GraphRendererProps } from "../types";
 import { NODE_RADIUS } from "../shared/geometry";
@@ -40,10 +40,36 @@ let wasArranging = false;
 let drag: NodeDrag | null = null;
 const transform = ref<ZoomTransform>(zoomIdentity);
 
+interface ShownEdge {
+  edge: GraphEdge;
+  state: EdgeState | undefined;
+  caption: string | undefined;
+  dashed: boolean;
+}
+
+/** The graph's own edges, or the residual network's arcs when that view is on and the step has one. */
+const shownEdges = computed<ShownEdge[]>(() => {
+  const residual = props.view.residual;
+  if (store.showResidual && residual !== undefined) {
+    return residual.map((arc) => ({
+      edge: { id: arc.id, source: arc.source, target: arc.target },
+      state: arc.state,
+      caption: String(arc.capacity),
+      dashed: arc.backward,
+    }));
+  }
+  return props.graph.edges.map((edge) => ({
+    edge,
+    state: props.view.edges[edge.id],
+    caption: props.view.labels?.[edge.id],
+    dashed: false,
+  }));
+});
+
+const routedEdges = computed(() => shownEdges.value.map((item) => item.edge));
+
 const orderedEdges = computed(() =>
-  [...props.graph.edges].sort(
-    (left, right) => edgeRank(props.view.edges[left.id]) - edgeRank(props.view.edges[right.id]),
-  ),
+  [...shownEdges.value].sort((left, right) => edgeRank(left.state) - edgeRank(right.state)),
 );
 
 function fit() {
@@ -245,14 +271,16 @@ function viewTransform(svg: SVGSVGElement, graphNodes: readonly GraphNode[]): Zo
         </defs>
         <rect x="-2000" y="-2000" width="6000" height="6000" fill="url(#graph-dots)" pointer-events="none" />
         <EdgeShape
-          v-for="edge in orderedEdges"
-          :key="edge.id"
-          :edge="edge"
-          :edges="graph.edges"
+          v-for="item in orderedEdges"
+          :key="item.edge.id"
+          :edge="item.edge"
+          :edges="routedEdges"
           :directed="graph.directed"
-          :state="view.edges[edge.id]"
-          :source="graph.nodes.find((node) => node.id === edge.source)"
-          :target="graph.nodes.find((node) => node.id === edge.target)"
+          :state="item.state"
+          :caption="item.caption"
+          :dashed="item.dashed"
+          :source="graph.nodes.find((node) => node.id === item.edge.source)"
+          :target="graph.nodes.find((node) => node.id === item.edge.target)"
         />
         <NodeShape
           v-for="node in graph.nodes"

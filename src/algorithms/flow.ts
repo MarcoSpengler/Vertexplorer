@@ -1,0 +1,172 @@
+import type { EdgeState, Graph, NodeId, NodeState, PileItem, Step } from "../core/types";
+
+/** A residual arc: forward it can add c(e) − f(e) to its edge, backward it can take f(e) away. */
+export interface Arc {
+  edge: number;
+  from: NodeId;
+  to: NodeId;
+  backward: boolean;
+}
+
+interface Highlight {
+  path?: readonly Arc[];
+  /** Capacity scaling's threshold. Residual arcs below it are greyed out. */
+  delta?: number;
+  /** The source side of the final cut. */
+  side?: ReadonlySet<NodeId>;
+}
+
+/**
+ * The max-flow version of `trace`: it holds the flow and saves snapshots of it.
+ * Edge weights are capacities, and the vertices labelled s and t are the source and the sink.
+ * Each snapshot shows the graph with f/c labels and, for the residual view, the residual network.
+ */
+export function flowTrace(graph: Graph) {
+  if (!graph.directed) {
+    throw new Error("Max flow needs a directed graph.");
+  }
+  const named = (name: string) => {
+    const node = graph.nodes.find((item) => item.label === name);
+    if (node === undefined) {
+      throw new Error(`Max flow needs a vertex labelled "${name}".`);
+    }
+    return node.id;
+  };
+  const source = named("s");
+  const sink = named("t");
+  const capacity = graph.edges.map((edge) => edge.weight ?? 1);
+  const flow = graph.edges.map(() => 0);
+  const arcs: Arc[] = graph.edges.flatMap((edge, index) => [
+    { edge: index, from: edge.source, to: edge.target, backward: false },
+    { edge: index, from: edge.target, to: edge.source, backward: true },
+  ]);
+  const steps: Step[] = [];
+  const history: PileItem[] = [];
+
+  const label = (id: NodeId) => graph.nodes.find((node) => node.id === id)?.label ?? id;
+  const residual = (arc: Arc) => {
+    const used = flow[arc.edge] ?? 0;
+    return arc.backward ? used : (capacity[arc.edge] ?? 0) - used;
+  };
+  const value = () => arcs.reduce((sum, arc) => (arc.from === source && !arc.backward ? sum + (flow[arc.edge] ?? 0) : sum), 0);
+
+  /** An s-t path in G_f over arcs with residual capacity at least `minimum`: a shortest one by BFS, or the first one DFS meets. */
+  function findPath(search: "bfs" | "dfs", minimum = 1) {
+    const via = new Map<NodeId, Arc | null>([[source, null]]);
+    const usable = (arc: Arc, from: NodeId) => arc.from === from && !via.has(arc.to) && residual(arc) >= minimum;
+
+    if (search === "bfs") {
+      const queue = [source];
+      for (let current = queue.shift(); current !== undefined; current = queue.shift()) {
+        for (const arc of arcs) {
+          if (usable(arc, current)) {
+            via.set(arc.to, arc);
+            queue.push(arc.to);
+          }
+        }
+      }
+    } else {
+      const visit = (vertex: NodeId): boolean => {
+        if (vertex === sink) {
+          return true;
+        }
+        for (const arc of arcs) {
+          if (usable(arc, vertex)) {
+            via.set(arc.to, arc);
+            if (visit(arc.to)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+      visit(source);
+    }
+
+    const path: Arc[] = [];
+    for (let arc = via.get(sink); arc !== undefined && arc !== null; arc = via.get(arc.from)) {
+      path.unshift(arc);
+    }
+    return { path: path.length > 0 ? path : null, reached: new Set(via.keys()) };
+  }
+
+  function save(line: string | readonly string[], title: string, text: string, show: Highlight = {}) {
+    const nodeState = (id: NodeId): NodeState => {
+      if (id === source) return "source";
+      if (id === sink) return "sink";
+      if (show.path?.some((arc) => arc.to === id)) return "current";
+      return show.side?.has(id) ? "visited" : "unvisited";
+    };
+    const edgeState = (index: number): EdgeState => {
+      const arc = show.path?.find((item) => item.edge === index);
+      const edge = graph.edges[index];
+      if (arc !== undefined) return arc.backward ? "cancel" : "augment";
+      if (edge && show.side?.has(edge.source) && !show.side.has(edge.target)) return "cut";
+      return (flow[index] ?? 0) > 0 ? "flow" : "default";
+    };
+    const arcState = (arc: Arc): EdgeState => {
+      if (show.path?.includes(arc)) return "augment";
+      return show.delta !== undefined && residual(arc) < show.delta ? "rejected" : "default";
+    };
+
+    steps.push({
+      line,
+      title,
+      text,
+      nodes: Object.fromEntries(graph.nodes.map((node) => [node.id, nodeState(node.id)])),
+      edges: Object.fromEntries(graph.edges.map((edge, index) => [edge.id, edgeState(index)])),
+      labels: Object.fromEntries(graph.edges.map((edge, index) => [edge.id, `${flow[index]}/${capacity[index]}`])),
+      residual: arcs
+        .filter((arc) => residual(arc) > 0)
+        .map((arc) => ({
+          id: `${arc.edge}${arc.backward ? "-back" : ""}`,
+          source: arc.from,
+          target: arc.to,
+          capacity: residual(arc),
+          backward: arc.backward,
+          state: arcState(arc),
+        })),
+      numbers: {},
+      valueName: "δ",
+      pile: "set",
+      pileTitle: "Augmentations",
+      items: [...history],
+    });
+  }
+
+  return {
+    source,
+    capacity,
+    findPath,
+    save,
+
+    /** Saves two steps: the path with its bottleneck, then the flow after pushing the bottleneck along it. */
+    augment(path: readonly Arc[], found: string, delta?: number) {
+      const name = [label(source), ...path.map((arc) => label(arc.to))].join("→");
+      const amounts = path.map(residual);
+      const bottleneck = Math.min(...amounts);
+      const undo = path.some((arc) => arc.backward) ? " P uses a backward arc, which cancels flow sent earlier." : "";
+      save("while", `Path ${name}`, `${found} P = ${name}. Residual capacities ${amounts.join(", ")}, so bottleneck(P) = ${bottleneck}.${undo}`, { path, delta });
+
+      for (const arc of path) {
+        flow[arc.edge] = (flow[arc.edge] ?? 0) + (arc.backward ? -bottleneck : bottleneck);
+      }
+      history.push({ label: name, value: bottleneck });
+      save(["augment", "update"], `Augment by ${bottleneck}`, `Every edge on P changes by ${bottleneck}. value(f) is now ${value()}.`, { path, delta });
+    },
+
+    /** Saves the last step: what s still reaches in G_f is the source side of a minimum cut. */
+    finish() {
+      const { reached } = findPath("bfs");
+      const cut = graph.edges.filter((edge) => reached.has(edge.source) && !reached.has(edge.target));
+      const names = cut.map((edge) => `${label(edge.source)}→${label(edge.target)}`).join(", ");
+      save(
+        "return",
+        "Maximum flow",
+        `No s-t path is left in G_f, so value(f) = ${value()} is maximal, after ${history.length} augmentations. The cut edges leaving everything s still reaches (${names}) are saturated, so their capacities also add up to ${value()}.`,
+        { side: reached },
+      );
+      return steps;
+    },
+  };
+}

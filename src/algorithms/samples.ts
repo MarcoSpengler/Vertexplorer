@@ -44,3 +44,49 @@ export const nineVertices: Example = {
     ["i", "d"],
   ]),
 };
+
+/** A directed network for the max-flow algorithms. Weights are capacities, and s and t are the source and the sink. */
+function network(links: readonly (readonly [string, string, number])[], at: Record<string, readonly [number, number]>) {
+  return {
+    directed: true,
+    nodes: Object.entries(at).map(([id, [x, y]]) => ({ id, label: id, x, y })),
+    edges: links.map(([source, target, weight]) => ({ id: `${source}-${target}`, source, target, weight })),
+  };
+}
+
+const diamond = { s: [100, 220], u: [340, 90], v: [340, 350], t: [580, 220] } as const;
+
+export const flowNetworks: Example[] = [
+  {
+    id: "greedy-trap",
+    name: "Greedy trap (Lecture 11)",
+    description:
+      "Sending 20 along s→u→v→t blocks every other path. The backward arc v→u in G_f lets the algorithm reroute 10 units and reach 30.",
+    graph: network(
+      [["s", "u", 20], ["s", "v", 10], ["u", "v", 30], ["u", "t", 10], ["v", "t", 20]],
+      diamond,
+    ),
+  },
+  {
+    id: "two-hundred",
+    name: "2 or 200 augmentations (Lecture 12)",
+    description:
+      "Max flow 200. An adversary who keeps routing through the middle arc forces 200 augmentations. Here DFS needs 4, while shortest (BFS) or wide (scaling) paths need 2.",
+    graph: network(
+      [["s", "u", 100], ["s", "v", 100], ["u", "v", 1], ["u", "t", 100], ["v", "t", 100]],
+      diamond,
+    ),
+  },
+  {
+    id: "layered",
+    name: "Layered network (Lecture 12)",
+    description: "The network from the Dinitz slides. Shortest paths have three arcs at first and four later.",
+    graph: network(
+      [
+        ["s", "u", 10], ["s", "v", 10], ["u", "w", 5], ["u", "v", 1], ["u", "x", 3],
+        ["v", "x", 8], ["x", "w", 4], ["w", "t", 10], ["x", "t", 10],
+      ],
+      { s: [80, 230], u: [270, 110], v: [270, 350], w: [470, 110], x: [470, 350], t: [660, 230] },
+    ),
+  },
+];

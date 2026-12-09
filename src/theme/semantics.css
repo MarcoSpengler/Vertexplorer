@@ -32,6 +32,15 @@
   --sem-node-source-stroke: light-dark(#16a34a, #86efac);
   --sem-node-source-text: light-dark(#14532d, #bbf7d0);
 
+  --sem-node-sink-fill: light-dark(#fef08a, #713f12);
+  --sem-node-sink-stroke: light-dark(#ca8a04, #fde047);
+  --sem-node-sink-text: light-dark(#713f12, #fef9c3);
+
+  --sem-edge-flow-stroke: light-dark(#0d9488, #2dd4bf);
+  --sem-edge-augment-stroke: light-dark(#be123c, #fb7185);
+  --sem-edge-cancel-stroke: light-dark(#7c3aed, #c4b5fd);
+  --sem-edge-cut-stroke: light-dark(#ea580c, #fb923c);
+
   --sem-edge-default-stroke: light-dark(#78716c, #a8a29e);
   --sem-edge-tree-stroke: light-dark(#059669, #34d399);
   --sem-edge-ranked-stroke: light-dark(#ea580c, #fb923c);

@@ -22,7 +22,13 @@ const view = computed(() => {
   if (current === undefined) {
     return EMPTY_VIEW;
   }
-  return { nodes: current.nodes, edges: current.edges, numbers: current.numbers };
+  return {
+    nodes: current.nodes,
+    edges: current.edges,
+    numbers: current.numbers,
+    labels: current.labels,
+    residual: current.residual,
+  };
 });
 const { arranging, arrange, stop } = useArrangeGraph();
 
@@ -66,7 +72,12 @@ watch(
           />
         </div>
         <div class="flex shrink-0 items-start gap-6 overflow-x-auto border-t border-[var(--app-line)] px-4 py-3">
-          <QueuePanel :pile="step?.pile ?? 'queue'" :items="step?.items ?? []" :value-name="step?.valueName" />
+          <QueuePanel
+            :pile="step?.pile ?? 'queue'"
+            :items="step?.items ?? []"
+            :value-name="step?.valueName"
+            :title="step?.pileTitle"
+          />
           <Legend :steps="store.steps" />
         </div>
       </section>

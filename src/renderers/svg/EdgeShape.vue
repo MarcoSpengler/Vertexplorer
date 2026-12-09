@@ -12,7 +12,22 @@ const props = defineProps<{
   state: EdgeState | undefined;
   source: GraphNode | undefined;
   target: GraphNode | undefined;
+  /** Text to draw instead of the weight. */
+  caption?: string;
+  /** Draw dashed whatever the state says. */
+  dashed?: boolean;
 }>();
+
+const WIDTHS: Partial<Record<EdgeState, number>> = {
+  tree: 2.75,
+  ranked: 2.75,
+  augment: 3.25,
+  cancel: 3.25,
+  cut: 3,
+  flow: 2.4,
+  plus: 2.1,
+  minus: 2.1,
+};
 
 const drawn = computed(() => {
   if (props.source === undefined || props.target === undefined) {
@@ -23,7 +38,8 @@ const drawn = computed(() => {
 });
 
 const paint = computed(() => edgeStyle(props.state));
-const caption = computed(() => edgeCaption(props.edge));
+const caption = computed(() => props.caption ?? edgeCaption(props.edge));
+const width = computed(() => (props.state === undefined ? 1.75 : (WIDTHS[props.state] ?? 1.75)));
 const arrows = computed(() => edgeArrows(props.directed));
 const captionWidth = computed(() => {
   const text = caption.value;
@@ -37,8 +53,8 @@ const captionWidth = computed(() => {
       :d="drawn.d"
       fill="none"
       :stroke="paint.stroke"
-      :stroke-width="state === 'tree' || state === 'ranked' ? 2.75 : state === 'plus' || state === 'minus' ? 2.1 : 1.75"
-      :stroke-dasharray="paint.dashed ? '7 5' : undefined"
+      :stroke-width="width"
+      :stroke-dasharray="dashed === true || paint.dashed ? '7 5' : undefined"
       :marker-end="arrows.end ? 'url(#graph-arrow)' : undefined"
       :style="{ transition: 'stroke 180ms ease' }"
     />

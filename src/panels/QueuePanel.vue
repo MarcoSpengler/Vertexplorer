@@ -7,11 +7,12 @@ const props = withDefaults(
     pile: Pile;
     items: readonly PileItem[];
     valueName?: string;
+    title?: string;
   }>(),
-  { valueName: "B" },
+  { valueName: "B", title: undefined },
 );
 
-const title = computed(() => (props.pile === "stack" ? "Stack" : "Queue"));
+const title = computed(() => props.title ?? (props.pile === "stack" ? "Stack" : "Queue"));
 const end = computed(() => {
   if (props.pile === "stack") {
     return "top";
