@@ -45,12 +45,21 @@ export const nineVertices: Example = {
   ]),
 };
 
-/** A directed network for the max-flow algorithms. Weights are capacities, and s and t are the source and the sink. */
-function network(links: readonly (readonly [string, string, number])[], at: Record<string, readonly [number, number]>) {
+/** A directed network for the flow algorithms. Weights are capacities, an optional fourth number is the cost, and s and t are the source and the sink. */
+function network(
+  links: readonly (readonly [string, string, number, number?])[],
+  at: Record<string, readonly [number, number]>,
+) {
   return {
     directed: true,
     nodes: Object.entries(at).map(([id, [x, y]]) => ({ id, label: id, x, y })),
-    edges: links.map(([source, target, weight]) => ({ id: `${source}-${target}`, source, target, weight })),
+    edges: links.map(([source, target, weight, cost]) => ({
+      id: `${source}-${target}`,
+      source,
+      target,
+      weight,
+      ...(cost === undefined ? {} : { cost }),
+    })),
   };
 }
 
@@ -111,6 +120,23 @@ export const pushRelabelNetworks: Example[] = [
     graph: network(
       [["s", "u", 20], ["s", "v", 10], ["u", "v", 30], ["u", "t", 10], ["v", "t", 20]],
       { s: [100, 400], u: [260, 400], v: [420, 400], t: [580, 400] },
+    ),
+  },
+];
+
+/** Networks with a cost on every edge, for the min-cost flow algorithms. */
+export const costNetworks: Example[] = [
+  {
+    id: "reroute",
+    name: "Reroute the first unit (Lecture 14)",
+    description:
+      "All capacities are 1 and labels are cost|f|c. The cheapest first unit takes s→a→x→t, but the cheapest pair of units cancels a→x again: total cost 4 instead of 101.",
+    graph: network(
+      [
+        ["s", "a", 1, 0], ["s", "b", 1, 0], ["a", "x", 1, 1], ["a", "y", 1, 2],
+        ["b", "x", 1, 2], ["b", "y", 1, 100], ["x", "t", 1, 0], ["y", "t", 1, 0],
+      ],
+      { s: [100, 230], a: [300, 110], b: [300, 350], x: [560, 110], y: [560, 350], t: [760, 230] },
     ),
   },
 ];

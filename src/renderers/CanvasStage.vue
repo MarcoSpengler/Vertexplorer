@@ -40,13 +40,13 @@ const canArrange = computed(() => props.graph.nodes.length > 0);
         @click="store.toggleResidual"
       >
         <Waypoints aria-hidden="true" :size="14" />
-        {{ store.showResidual ? "Residual network G_f" : "Flow f/c" }}
+        {{ store.showResidual ? "Residual network G_f" : "Flow" }}
       </button>
       <span v-if="hasResidual" class="text-xs text-[var(--app-muted)]">
         {{
           store.showResidual
-            ? "Labels are residual capacities. Dashed arcs are backward arcs, which undo flow."
-            : "Labels are flow / capacity."
+            ? "Labels are residual capacities, or cost|capacity with costs. Dashed arcs are backward arcs, which undo flow."
+            : "Labels are f/c, or cost|f|c when edges have costs."
         }}
       </span>
     </div>

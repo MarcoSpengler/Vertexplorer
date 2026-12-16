@@ -12,6 +12,8 @@ export interface GraphEdge {
   source: NodeId;
   target: NodeId;
   weight?: number;
+  /** A second number for min-cost flow, where the weight is the capacity. */
+  cost?: number;
 }
 
 export interface Graph {
@@ -82,6 +84,8 @@ export interface ResidualArc {
   source: NodeId;
   target: NodeId;
   capacity: number;
+  /** Set in min-cost flow: cost(e) forward and −cost(e) backward. */
+  cost?: number;
   backward: boolean;
   state: EdgeState;
 }

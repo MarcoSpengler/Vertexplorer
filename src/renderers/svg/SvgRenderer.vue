@@ -66,7 +66,7 @@ const shownEdges = computed<ShownEdge[]>(() => {
     return residual.map((arc) => ({
       edge: { id: arc.id, source: arc.source, target: arc.target },
       state: arc.state,
-      caption: String(arc.capacity),
+      caption: arc.cost === undefined ? String(arc.capacity) : `${arc.cost}|${arc.capacity}`,
       dashed: arc.backward,
     }));
   }
