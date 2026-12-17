@@ -32,6 +32,36 @@ interface AppState extends LoadedExample {
   mode: AppMode;
   /** Draw the step's residual network instead of the graph's edges, when the step has one. */
   showResidual: boolean;
+  /** The canvas takes clicks as edits: add, connect, rename and delete. */
+  editing: boolean;
+  /** The loaded example was changed by hand. Reset loads it again. */
+  edited: boolean;
+}
+
+/** Which numbers an edge carries, read from the algorithm's own examples. */
+export function edgeFields(algorithm: Algorithm | undefined) {
+  const example = algorithm?.examples[0]?.graph;
+  const edges = example?.edges ?? [];
+  return {
+    weight: edges.some((edge) => edge.weight !== undefined),
+    cost: edges.some((edge) => edge.cost !== undefined),
+    terminals: example?.nodes.some((node) => node.label === "s") === true,
+  };
+}
+
+/** The next free name: s and t first when the algorithm needs them, then a, b, c and so on. */
+function nextLabel(graph: Graph, terminals: boolean): string {
+  const used = new Set(graph.nodes.map((node) => node.label));
+  const names = [...(terminals ? ["s", "t"] : []), ..."abcdefghijklmnopqruvwxyz"];
+  return names.find((name) => !used.has(name)) ?? `v${graph.nodes.length + 1}`;
+}
+
+function freeId(taken: readonly { id: string }[], wanted: string): string {
+  let id = wanted;
+  for (let n = 2; taken.some((item) => item.id === id); n += 1) {
+    id = `${wanted}${n}`;
+  }
+  return id;
 }
 
 function pageTheme(): ThemeMode {
@@ -102,6 +132,8 @@ export const useAppStore = defineStore("app", {
       theme: pageTheme(),
       mode: "algorithms",
       showResidual: false,
+      editing: false,
+      edited: false,
     };
   },
   actions: {
@@ -122,6 +154,7 @@ export const useAppStore = defineStore("app", {
         algorithmId: id,
         stepIndex: 0,
         playing: false,
+        edited: false,
         ...loadExample(algorithm, undefined),
       });
     },
@@ -130,7 +163,70 @@ export const useAppStore = defineStore("app", {
       if (algorithm === undefined) {
         return;
       }
-      this.$patch({ stepIndex: 0, playing: false, ...loadExample(algorithm, id) });
+      this.$patch({ stepIndex: 0, playing: false, edited: false, ...loadExample(algorithm, id) });
+    },
+    /** Replaces the graph after an edit and runs the algorithm on it again. */
+    applyEdit(graph: Graph) {
+      const algorithm = getAlgorithm(this.algorithmId);
+      if (algorithm === undefined) {
+        return;
+      }
+      const sourceId = graph.nodes.some((node) => node.id === this.sourceId) ? this.sourceId : undefined;
+      this.$patch({ graph, sourceId, edited: true, stepIndex: 0, playing: false, ...execute(algorithm, graph, sourceId) });
+    },
+    addNode(x: number, y: number) {
+      const label = nextLabel(this.graph, edgeFields(getAlgorithm(this.algorithmId)).terminals);
+      const node = { id: freeId(this.graph.nodes, label), label, x, y };
+      this.applyEdit({ ...this.graph, nodes: [...this.graph.nodes, node] });
+    },
+    addEdge(source: NodeId, target: NodeId) {
+      const graph = this.graph;
+      const exists = graph.edges.some(
+        (edge) =>
+          (edge.source === source && edge.target === target) ||
+          (!graph.directed && edge.source === target && edge.target === source),
+      );
+      if (source === target || exists) {
+        return;
+      }
+      const fields = edgeFields(getAlgorithm(this.algorithmId));
+      const edge = {
+        id: freeId(graph.edges, `${source}-${target}`),
+        source,
+        target,
+        ...(fields.weight ? { weight: 1 } : {}),
+        ...(fields.cost ? { cost: 0 } : {}),
+      };
+      this.applyEdit({ ...graph, edges: [...graph.edges, edge] });
+    },
+    removeNode(id: NodeId) {
+      const graph = this.graph;
+      this.applyEdit({
+        ...graph,
+        nodes: graph.nodes.filter((node) => node.id !== id),
+        edges: graph.edges.filter((edge) => edge.source !== id && edge.target !== id),
+      });
+    },
+    removeEdge(id: string) {
+      this.applyEdit({ ...this.graph, edges: this.graph.edges.filter((edge) => edge.id !== id) });
+    },
+    renameNode(id: NodeId, label: string) {
+      const name = label.trim();
+      if (name !== "") {
+        this.applyEdit({ ...this.graph, nodes: this.graph.nodes.map((node) => (node.id === id ? { ...node, label: name } : node)) });
+      }
+    },
+    setEdgeNumbers(id: string, numbers: { weight?: number; cost?: number }) {
+      this.applyEdit({ ...this.graph, edges: this.graph.edges.map((edge) => (edge.id === id ? { ...edge, ...numbers } : edge)) });
+    },
+    clearGraph() {
+      this.applyEdit({ directed: this.graph.directed, nodes: [], edges: [] });
+    },
+    resetExample() {
+      this.setExample(this.exampleId);
+    },
+    toggleEditing() {
+      this.editing = !this.editing;
     },
     setSource(id: NodeId) {
       if (this.sourceId === id) {

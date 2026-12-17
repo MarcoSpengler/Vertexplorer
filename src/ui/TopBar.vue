@@ -72,7 +72,7 @@ function onExampleChange(event: Event) {
         @change="onExampleChange"
       >
         <option v-for="item in examples" :key="item.id" :value="item.id">
-          {{ item.name }}
+          {{ item.name }}{{ store.edited && item.id === store.exampleId ? " (edited)" : "" }}
         </option>
       </select>
     </label>

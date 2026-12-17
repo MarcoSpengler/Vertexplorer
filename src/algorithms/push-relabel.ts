@@ -8,7 +8,7 @@ import type { Algorithm } from "./types";
  * It keeps a preflow: vertices other than s may hold more flow than they pass on, their excess e(v).
  * Excess only moves downhill, along residual arcs u→v with h(u) = h(v) + 1. A vertex that has
  * excess but no such arc is lifted just above its lowest residual neighbour.
- * Each vertex is drawn h levels above its place, and its badge shows h.
+ * Each vertex is drawn h levels above a shared baseline, and its badge shows h.
  */
 export const pushRelabel: Algorithm = {
   id: "push-relabel",

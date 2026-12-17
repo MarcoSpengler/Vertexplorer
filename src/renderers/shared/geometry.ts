@@ -41,22 +41,36 @@ export function routeForEdge(
 }
 
 /**
- * If the straight line from a to b passes through one of `others`, the side to bow away from it.
- * Returns null when the line is clear.
+ * If the straight line from a to b passes too close to one of `others`, which side to bow to and
+ * how far, so the curve clears every such vertex (label included). Returns null when the line is clear.
  */
-export function bendAround(a: Point, b: Point, others: readonly Point[], radius = NODE_RADIUS): 1 | -1 | null {
+export function bendAround(
+  a: Point,
+  b: Point,
+  others: readonly Point[],
+  radius = NODE_RADIUS,
+): { side: 1 | -1; bend: number } | null {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  const length = dx * dx + dy * dy || 1;
-  for (const point of others) {
-    const along = ((point.x - a.x) * dx + (point.y - a.y) * dy) / length;
-    const closest = { x: a.x + along * dx, y: a.y + along * dy };
-    if (along > 0 && along < 1 && Math.hypot(point.x - closest.x, point.y - closest.y) < radius + 4) {
-      const cross = dx * (point.y - a.y) - dy * (point.x - a.x);
-      return cross > 0 ? -1 : 1;
-    }
+  const length = Math.hypot(dx, dy) || 1;
+  const clearance = radius + 16;
+  // Signed distance from the line (positive = the side the curve bows to with side 1) and position along it.
+  const near = others
+    .map((point) => ({
+      along: ((point.x - a.x) * dx + (point.y - a.y) * dy) / (length * length),
+      offset: (dx * (point.y - a.y) - dy * (point.x - a.x)) / length,
+    }))
+    .filter((p) => p.along > 0.05 && p.along < 0.95 && Math.abs(p.offset) < clearance);
+  const first = near[0];
+  if (first === undefined) {
+    return null;
   }
-  return null;
+  const side = first.offset > 0 ? -1 : 1;
+  // A quadratic curve bowed by `bend` sits 2t(1-t)·bend away from the line at position t.
+  const bend = Math.max(
+    ...near.map((p) => (clearance + p.offset * side) / (2 * p.along * (1 - p.along))),
+  );
+  return { side, bend: Math.min(bend, 400) };
 }
 
 export interface DrawnEdge {
@@ -71,6 +85,7 @@ export function drawEdge(
   target: Point,
   route: EdgeRoute,
   side: 1 | -1,
+  bend = CURVE,
   radius = NODE_RADIUS,
 ): DrawnEdge {
   if (route === "loop") {
@@ -102,8 +117,8 @@ export function drawEdge(
   const dy = target.y - source.y;
   const distance = Math.hypot(dx, dy) || 1;
   const control = {
-    x: (source.x + target.x) / 2 + (-dy / distance) * CURVE * side,
-    y: (source.y + target.y) / 2 + (dx / distance) * CURVE * side,
+    x: (source.x + target.x) / 2 + (-dy / distance) * bend * side,
+    y: (source.y + target.y) / 2 + (dx / distance) * bend * side,
   };
   const curveStart = pointOnCircle(source, control, radius);
   const curveEnd = pointOnCircle(target, control, radius);

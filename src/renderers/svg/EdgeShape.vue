@@ -18,6 +18,13 @@ const props = defineProps<{
   caption?: string;
   /** Draw dashed whatever the state says. */
   dashed?: boolean;
+  /** In edit mode the edge can be clicked. */
+  editable?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** Where the edge's label sits, so an editor can open there. */
+  pick: [at: { x: number; y: number }];
 }>();
 
 const WIDTHS: Partial<Record<EdgeState, number>> = {
@@ -38,9 +45,9 @@ const drawn = computed(() => {
   const route = routeForEdge(props.edge, props.edges);
   if (route.route === "straight") {
     const others = (props.nodes ?? []).filter((node) => node.id !== props.source?.id && node.id !== props.target?.id);
-    const side = bendAround(props.source, props.target, others);
-    if (side !== null) {
-      return drawEdge(props.source, props.target, "curved", side);
+    const around = bendAround(props.source, props.target, others);
+    if (around !== null) {
+      return drawEdge(props.source, props.target, "curved", around.side, around.bend);
     }
   }
   return drawEdge(props.source, props.target, route.route, route.side);
@@ -67,7 +74,22 @@ const captionWidth = computed(() => {
       :marker-end="arrows.end ? 'url(#graph-arrow)' : undefined"
       :style="{ transition: 'stroke 180ms ease' }"
     />
-    <g v-if="caption !== undefined">
+    <path
+      v-if="editable"
+      :d="drawn.d"
+      fill="none"
+      stroke="transparent"
+      stroke-width="16"
+      pointer-events="stroke"
+      style="cursor: pointer"
+      @click.stop="emit('pick', drawn.label)"
+    />
+    <g
+      v-if="caption !== undefined"
+      :pointer-events="editable ? 'all' : 'none'"
+      :style="{ cursor: editable ? 'pointer' : undefined }"
+      @click.stop="emit('pick', drawn.label)"
+    >
       <rect
         :x="drawn.label.x - captionWidth / 2"
         :y="drawn.label.y - 9"
